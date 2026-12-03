@@ -7,6 +7,7 @@ import com.hitesh.usermanagementservice.dto.PasswordResetConfirmRequest;
 import com.hitesh.usermanagementservice.dto.PasswordResetTokenStatusResponse;
 import com.hitesh.usermanagementservice.exception.AccountLockedException;
 import com.hitesh.usermanagementservice.exception.InvalidTokenException;
+import com.hitesh.usermanagementservice.kafka.UserEventProducer;
 import com.hitesh.usermanagementservice.repository.PasswordResetTokenRepository;
 import com.hitesh.usermanagementservice.repository.UserRepository;
 import com.hitesh.usermanagementservice.security.TokenHashUtils;
@@ -34,6 +35,7 @@ public class PasswordResetService {
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final AppProperties appProperties;
+    private final UserEventProducer userEventProducer;
 
     @Transactional
     public Optional<String> requestPasswordReset(String email) {
@@ -110,7 +112,9 @@ public class PasswordResetService {
                 .queryParam("token", rawToken)
                 .toUriString();
 
+        long expMinutes = appProperties.getPasswordReset().getTokenExpirationMinutes();
         log.info("Generated password reset link for {}", user.getEmail());
+        userEventProducer.publishPasswordResetRequested(user, resetLink, expMinutes);
         return resetLink;
     }
 }

@@ -12,6 +12,7 @@ import com.hitesh.usermanagementservice.dto.UserProfileResponse;
 import com.hitesh.usermanagementservice.exception.AccountLockedException;
 import com.hitesh.usermanagementservice.exception.EmailAlreadyExistsException;
 import com.hitesh.usermanagementservice.exception.InvalidCredentialsException;
+import com.hitesh.usermanagementservice.kafka.UserEventProducer;
 import com.hitesh.usermanagementservice.repository.SocialAccountRepository;
 import com.hitesh.usermanagementservice.repository.UserRepository;
 import com.hitesh.usermanagementservice.security.social.SocialTokenVerifier;
@@ -41,6 +42,7 @@ public class AuthService {
     private final SocialTokenVerifier socialTokenVerifier;
     private final SocialAccountService socialAccountService;
     private final AppProperties appProperties;
+    private final UserEventProducer userEventProducer;
 
     @Transactional
     public User register(RegisterRequest request) {
@@ -61,7 +63,9 @@ public class AuthService {
                 .lastLoginAt(Instant.now())
                 .build();
 
-        return userRepository.save(user);
+        User saved = userRepository.save(user);
+        userEventProducer.publishUserRegistered(saved);
+        return saved;
     }
 
     @Transactional(noRollbackFor = {InvalidCredentialsException.class, AccountLockedException.class})
