@@ -1,5 +1,6 @@
 package com.hitesh.usermanagementservice.controller;
 
+import com.hitesh.usermanagementservice.config.AppProperties;
 import com.hitesh.usermanagementservice.domain.User;
 import com.hitesh.usermanagementservice.dto.LoginRequest;
 import com.hitesh.usermanagementservice.dto.MessageResponse;
@@ -9,6 +10,7 @@ import com.hitesh.usermanagementservice.dto.PasswordResetTokenStatusResponse;
 import com.hitesh.usermanagementservice.dto.RegisterRequest;
 import com.hitesh.usermanagementservice.dto.SocialLoginRequest;
 import com.hitesh.usermanagementservice.dto.UserProfileResponse;
+import com.hitesh.usermanagementservice.security.JwtTokenService;
 import com.hitesh.usermanagementservice.security.UserPrincipal;
 import com.hitesh.usermanagementservice.service.AuthService;
 import com.hitesh.usermanagementservice.service.PasswordResetService;
@@ -41,6 +43,8 @@ public class AuthController {
     private final AuthService authService;
     private final PasswordResetService passwordResetService;
     private final SecurityContextRepository securityContextRepository;
+    private final JwtTokenService jwtTokenService;
+    private final AppProperties appProperties;
 
     @PostMapping("/register")
     public ResponseEntity<UserProfileResponse> register(
@@ -50,7 +54,7 @@ public class AuthController {
     ) {
         User user = authService.register(request);
         establishSession(user, httpRequest, httpResponse);
-        return ResponseEntity.status(HttpStatus.CREATED).body(authService.buildProfileResponse(user));
+        return ResponseEntity.status(HttpStatus.CREATED).body(issueAuthResponse(user, httpResponse));
     }
 
     @PostMapping("/login")
@@ -61,7 +65,7 @@ public class AuthController {
     ) {
         User user = authService.login(request);
         establishSession(user, httpRequest, httpResponse);
-        return ResponseEntity.ok(authService.buildProfileResponse(user));
+        return ResponseEntity.ok(issueAuthResponse(user, httpResponse));
     }
 
     @PostMapping("/social")
@@ -72,7 +76,7 @@ public class AuthController {
     ) {
         User user = authService.socialLogin(request);
         establishSession(user, httpRequest, httpResponse);
-        return ResponseEntity.ok(authService.buildProfileResponse(user));
+        return ResponseEntity.ok(issueAuthResponse(user, httpResponse));
     }
 
     @PostMapping("/logout")
@@ -109,6 +113,13 @@ public class AuthController {
     ) {
         passwordResetService.confirmPasswordReset(request);
         return ResponseEntity.ok(new MessageResponse("Password has been reset successfully"));
+    }
+
+    private UserProfileResponse issueAuthResponse(User user, HttpServletResponse response) {
+        String token = jwtTokenService.generateToken(user);
+        response.setHeader("X-Auth-Token", token);
+        return authService.buildProfileResponse(user)
+                .withToken(token, appProperties.getSecurity().getJwtExpirationSeconds());
     }
 
     private void establishSession(User user, HttpServletRequest request, HttpServletResponse response) {

@@ -1,5 +1,6 @@
 package com.hitesh.usermanagementservice.config;
 
+import com.hitesh.usermanagementservice.security.JwtAuthenticationFilter;
 import com.hitesh.usermanagementservice.security.RestAccessDeniedHandler;
 import com.hitesh.usermanagementservice.security.RestAuthenticationEntryPoint;
 import com.hitesh.usermanagementservice.security.social.CustomOAuth2UserService;
@@ -22,6 +23,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 
@@ -37,6 +39,7 @@ public class SecurityConfig {
 
     private final RestAuthenticationEntryPoint authenticationEntryPoint;
     private final RestAccessDeniedHandler accessDeniedHandler;
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final CustomOAuth2UserService customOAuth2UserService;
     private final CustomOidcUserService customOidcUserService;
     private final OAuth2AuthenticationSuccessHandler oAuth2AuthenticationSuccessHandler;
@@ -81,10 +84,11 @@ public class SecurityConfig {
                                 "/api/v1/auth/password-reset/confirm"
                         ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/password-reset/validate").permitAll()
-                        .requestMatchers("/api/v1/users/**").permitAll()
+                        .requestMatchers("/api/v1/users/**").authenticated()
                         .requestMatchers("/oauth2/**", "/login/oauth2/**", "/error").permitAll()
                         .anyRequest().authenticated()
-                );
+                )
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         if (clientRegistrationRepositoryProvider.getIfAvailable() != null) {
             http.oauth2Login(oauth2 -> oauth2

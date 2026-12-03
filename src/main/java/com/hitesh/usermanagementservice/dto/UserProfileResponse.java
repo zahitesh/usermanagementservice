@@ -1,5 +1,6 @@
 package com.hitesh.usermanagementservice.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.hitesh.usermanagementservice.domain.AuthProvider;
 import com.hitesh.usermanagementservice.domain.Role;
 import com.hitesh.usermanagementservice.domain.SocialAccount;
@@ -10,6 +11,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public record UserProfileResponse(
         UUID id,
         String email,
@@ -29,7 +31,10 @@ public record UserProfileResponse(
         List<AuthProvider> linkedProviders,
         Instant lastLoginAt,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        String accessToken,
+        String tokenType,
+        Long expiresInSeconds
 ) {
     public static UserProfileResponse from(User user, List<SocialAccount> socialAccounts) {
         List<AuthProvider> providers = socialAccounts.stream()
@@ -55,7 +60,37 @@ public record UserProfileResponse(
                 providers,
                 user.getLastLoginAt(),
                 user.getCreatedAt(),
-                user.getUpdatedAt()
+                user.getUpdatedAt(),
+                null,
+                null,
+                null
+        );
+    }
+
+    public UserProfileResponse withToken(String accessToken, long expiresInSeconds) {
+        return new UserProfileResponse(
+                id,
+                email,
+                firstName,
+                lastName,
+                phoneNumber,
+                avatarUrl,
+                addressLine1,
+                addressLine2,
+                city,
+                state,
+                postalCode,
+                country,
+                emailVerified,
+                hasPassword,
+                roles,
+                linkedProviders,
+                lastLoginAt,
+                createdAt,
+                updatedAt,
+                accessToken,
+                "Bearer",
+                expiresInSeconds
         );
     }
 }
